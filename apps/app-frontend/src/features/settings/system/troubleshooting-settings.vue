@@ -1,0 +1,163 @@
+<script setup lang="ts">
+import { DownloadIcon, FolderOpenIcon, LoaderCircleIcon, TrashIcon } from '@modrinth/assets'
+import { Button, defineMessages, injectNotificationManager, useVIntl } from '@modrinth/ui'
+import { computed, ref } from 'vue'
+
+import ConfirmModalWrapper from '@/components/ui/modal/ConfirmModalWrapper.vue'
+import { useAppSettings } from '@/composables/use-app-settings.ts'
+import { injectDebugInfoExports } from '@/features/debug-info/context'
+import { troubleshootingMessages } from '@/features/debug-info/messages'
+import { purge_cache_types } from '@/helpers/cache.js'
+import { showAppDbBackupsFolder } from '@/helpers/utils.js'
+
+const { handleError } = injectNotificationManager()
+const { formatMessage } = useVIntl()
+const appSettings = useAppSettings()
+const debugInfoExports = injectDebugInfoExports()
+const exportingDebugInfo = computed(() => debugInfoExports.isExporting())
+const clearCacheConfirmModal = ref<InstanceType<typeof ConfirmModalWrapper> | null>(null)
+
+const messages = defineMessages({
+	debugInfoDescription: {
+		id: 'app.settings.resource-management.debug-info.description',
+		defaultMessage: 'Export app logs and diagnostic data to a ZIP file to share with support.',
+	},
+	appCacheTitle: {
+		id: 'app.settings.resource-management.app-cache.title',
+		defaultMessage: 'App cache',
+	},
+	clearCache: {
+		id: 'app.settings.troubleshooting.clear-cache',
+		defaultMessage: 'Clear cache',
+	},
+	clearCacheConfirmTitle: {
+		id: 'app.settings.troubleshooting.clear-cache.confirm.title',
+		defaultMessage: 'Clear the app cache?',
+	},
+	clearCacheConfirmDescription: {
+		id: 'app.settings.resource-management.app-cache.confirm.description',
+		defaultMessage: 'The app may load more slowly until the cache is rebuilt.',
+	},
+	appCacheDescription: {
+		id: 'app.settings.resource-management.app-cache.description',
+		defaultMessage:
+			'Clear cached data so it can be downloaded again. The app may load more slowly until the cache is rebuilt.',
+	},
+	appDatabaseBackupsTitle: {
+		id: 'app.settings.resource-management.app-database-backups.title',
+		defaultMessage: 'App database backups',
+	},
+	openBackupsFolder: {
+		id: 'app.settings.resource-management.app-database-backups.open-folder',
+		defaultMessage: 'Open backups folder',
+	},
+	appDatabaseBackupsDescription: {
+		id: 'app.settings.resource-management.app-database-backups.description',
+		defaultMessage:
+			'Backups of important app data are stored here in case you need to recover them later.',
+	},
+})
+
+async function clearCache() {
+	await purge_cache_types([
+		'project',
+		'project_v3',
+		'version',
+		'user',
+		'team',
+		'organization',
+		'file',
+		'loader_manifest',
+		'minecraft_manifest',
+		'categories',
+		'report_types',
+		'loaders',
+		'game_versions',
+		'donation_platforms',
+		'file_hash',
+		'file_update',
+		'search_results',
+		'search_results_v3',
+	]).catch(handleError)
+}
+
+function handleClearCacheClick() {
+	if (appSettings.skipNonEssentialWarnings) {
+		void clearCache()
+		return
+	}
+
+	clearCacheConfirmModal.value?.show()
+}
+
+async function openDbBackupsFolder() {
+	await showAppDbBackupsFolder().catch(handleError)
+}
+
+async function handleExportDebugInfo() {
+	await debugInfoExports
+		.exportDebugInfo(formatMessage(troubleshootingMessages.exportDebugInfo))
+		.catch(handleError)
+}
+</script>
+
+<template>
+	<div class="flex flex-col gap-6">
+		<div class="flex flex-col gap-2.5">
+			<ConfirmModalWrapper
+				ref="clearCacheConfirmModal"
+				:title="formatMessage(messages.clearCacheConfirmTitle)"
+				:description="formatMessage(messages.clearCacheConfirmDescription)"
+				:has-to-type="false"
+				:proceed-label="formatMessage(messages.clearCache)"
+				:show-ad-on-close="false"
+				@proceed="clearCache"
+			/>
+			<h2 class="m-0 text-lg font-semibold text-contrast">
+				{{ formatMessage(messages.appCacheTitle) }}
+			</h2>
+			<Button id="clear-cache" class="w-fit" @click="handleClearCacheClick">
+				<TrashIcon aria-hidden="true" />
+				{{ formatMessage(messages.clearCache) }}
+			</Button>
+			<p class="m-0 leading-tight text-secondary">
+				{{ formatMessage(messages.appCacheDescription) }}
+			</p>
+		</div>
+		<div class="flex flex-col gap-2.5">
+			<h2 class="m-0 text-lg font-semibold text-contrast">
+				{{ formatMessage(messages.appDatabaseBackupsTitle) }}
+			</h2>
+			<Button id="open-db-backups-folder" class="w-fit" @click="openDbBackupsFolder">
+				<FolderOpenIcon aria-hidden="true" />
+				{{ formatMessage(messages.openBackupsFolder) }}
+			</Button>
+			<p class="m-0 leading-tight text-secondary">
+				{{ formatMessage(messages.appDatabaseBackupsDescription) }}
+			</p>
+		</div>
+		<div class="flex flex-col gap-2.5">
+			<h2 class="m-0 text-lg font-semibold text-contrast">
+				{{ formatMessage(troubleshootingMessages.debugInfoTitle) }}
+			</h2>
+			<Button
+				id="export-debug-info"
+				class="w-fit"
+				:disabled="exportingDebugInfo"
+				:loading="exportingDebugInfo"
+				@click="handleExportDebugInfo"
+			>
+				<LoaderCircleIcon
+					v-if="exportingDebugInfo"
+					class="motion-safe:animate-spin"
+					aria-hidden="true"
+				/>
+				<DownloadIcon v-else aria-hidden="true" />
+				{{ formatMessage(troubleshootingMessages.exportDebugInfo) }}
+			</Button>
+			<p class="m-0 leading-tight text-secondary">
+				{{ formatMessage(messages.debugInfoDescription) }}
+			</p>
+		</div>
+	</div>
+</template>
