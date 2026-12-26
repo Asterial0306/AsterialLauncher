@@ -1,9 +1,9 @@
 import type { Archon } from '@modrinth/api-client'
 import {
+	AsterialIcon,
 	CardIcon,
 	DatabaseBackupIcon,
 	ListIcon,
-	ModrinthIcon,
 	SettingsIcon,
 	ShieldIcon,
 	TextQuoteIcon,
@@ -94,7 +94,7 @@ export const serverSettingsTabDefinitions: ServerSettingsTabDefinition[] = [
 	{
 		id: 'admin-billing',
 		label: 'Admin Billing',
-		icon: ModrinthIcon,
+		icon: AsterialIcon,
 		color: 'orange',
 		href: ({ ownerId }) => `/admin/billing/${ownerId}`,
 		external: true,

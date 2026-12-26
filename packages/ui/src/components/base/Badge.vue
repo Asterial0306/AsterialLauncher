@@ -4,7 +4,7 @@
 
 		<!-- User roles -->
 		<template v-else-if="type === 'admin'">
-			<ModrinthIcon aria-hidden="true" /> {{ formatMessage(messages.modrinthTeamLabel) }}
+			<AsterialIcon aria-hidden="true" /> {{ formatMessage(messages.modrinthTeamLabel) }}
 		</template>
 		<template v-else-if="type === 'moderator'">
 			<ScaleIcon aria-hidden="true" /> {{ formatMessage(messages.moderatorLabel) }}
@@ -85,6 +85,7 @@
 <script setup lang="ts">
 import {
 	ArchiveIcon,
+	AsterialIcon,
 	BoxIcon,
 	CalendarIcon,
 	CheckIcon,
@@ -92,7 +93,6 @@ import {
 	GlobeIcon,
 	LinkIcon,
 	LockIcon,
-	ModrinthIcon,
 	ScaleIcon,
 	ShieldAlertIcon,
 	ShieldCheckIcon,
