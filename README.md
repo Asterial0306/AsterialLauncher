@@ -1,54 +1,70 @@
-<picture>
-	<source media="(prefers-color-scheme: light)" srcset=".github/assets/monorepo_cover_light.png">
-	<img alt="Modrinth Monorepo Cover" src=".github/assets/monorepo_cover.png">
-</picture>
+<p align="center">
+  <img src="packages/assets/branding/asterial/asterial-icon-256.png" alt="AsterialLauncher 图标" width="128" />
+</p>
 
-![Issues](https://img.shields.io/github/issues-raw/Modrinth/code?color=c78aff&label=issues&style=for-the-badge)
-![Pull Requests](https://img.shields.io/github/issues-pr-raw/Modrinth/code?color=c78aff&label=PRs&style=for-the-badge)
-![Contributors](https://img.shields.io/github/contributors/Modrinth/code?color=c78aff&label=contributors&style=for-the-badge)
-![Lines of Code](https://img.shields.io/endpoint?url=https://loctopus.creeperkatze.dev/github/modrinth/code/badge?style=flat&logoColor=white&color=c78aff&style=for-the-badge)
-![Commit Activity](https://img.shields.io/github/commit-activity/m/Modrinth/code?color=c78aff&label=commits&style=for-the-badge)
-![Last Commit](https://img.shields.io/github/last-commit/Modrinth/code?color=c78aff&label=last%20commit&style=for-the-badge)
+<h1 align="center">AsterialLauncher</h1>
 
-## Modrinth Monorepo
+<p align="center">新一代、拥有多功能和高自定义的 Minecraft 启动器！</p>
 
-Welcome to the Modrinth Monorepo, the primary codebase for the Modrinth website, app, API and documentation. It contains ![Lines of code](https://img.shields.io/endpoint?url=https://loctopus.creeperkatze.dev/github/modrinth/code/badge%3Fformat%3Dhuman&logoColor=white&color=black&label=) lines of code and has ![Contributors](https://img.shields.io/github/contributors/Modrinth/code?color=black&label=) contributors!
+## 简介
 
-If you're not a developer and you've stumbled upon this repository, you can access the web interface on the [Modrinth website](https://modrinth.com) and download the latest release of the app [here](https://modrinth.com/app).
+AsterialLauncher 是一个基于 Modrinth App 代码深度定制与精简的 Minecraft 桌面启动器，聚焦于干净、轻量和本地化的启动体验。
 
-## Development
+当前版本移除了 Modrinth 账号、好友、托管服务器、共享实例、广告、遥测与错误上报等非核心功能，保留微软账户登录、实例管理、内容浏览与安装、皮肤管理以及本地游戏设置同步等核心能力。
 
-This repository contains several projects. For detailed development information, please refer to their respective guides:
+## 主要功能
 
-| Project       | Directory              | Guide                                                     |
-| ------------- | ---------------------- | --------------------------------------------------------- |
-| Website       | `apps/frontend`        | [Guide](https://docs.modrinth.com/contributing/knossos/)  |
-| App           | `apps/app`             | [Guide](https://docs.modrinth.com/contributing/theseus/)  |
-| API           | `apps/labrinth`        | [Guide](https://docs.modrinth.com/contributing/labrinth/) |
-| Documentation | `apps/docs`            | [Guide](https://docs.modrinth.com/contributing/docs/)     |
+- **微软账户登录**：支持 Microsoft 账户登录、多账户管理与游戏档案切换
+- **实例管理**：创建、分组、隐藏、快速切换与整理 Minecraft 实例
+- **内容浏览与安装**：探索并安装整合包、模组、资源包、数据包与光影
+- **整合包支持**：导入和导出 `.mrpack` 整合包
+- **皮肤管理**：选择默认皮肤、添加自定义皮肤并实时预览角色模型
+- **本地设置同步**：在实例之间同步游戏选项与本地配置
+- **启动管理**：管理 Java 版本、内存分配、游戏窗口与启动 Hook
+- **界面自定义**：深色 / 浅色 / OLED 主题、强调色与多语言界面
+- **沙盒隔离（Beta）**：为实例运行提供可选的沙盒环境
 
-Shared libraries live in `packages/`.
+## 项目结构
 
-## Contributing
+| 目录 | 说明 |
+| --- | --- |
+| `apps/app` | Tauri 桌面应用入口与 Rust 命令层 |
+| `apps/app-frontend` | 基于 Vue 3 的启动器前端界面 |
+| `packages/app-lib` | 启动器核心逻辑、实例安装与状态管理 |
+| `packages/ui` | 通用 UI 组件库 |
+| `packages/assets` | 图标、字体等公共资源 |
 
-We welcome contributions! Before submitting any contributions, please read our [contributing guidelines](https://docs.modrinth.com/contributing/getting-started/).
+## 构建与运行
 
-If you plan to fork this repository for your own purposes, please review our [copying guidelines](COPYING.md).
+### 环境要求
 
-## Sponsors
+- Node.js `24.15.0` 或更高版本（见 `.nvmrc`）
+- pnpm `12.11.2` 或更高版本（见 `package.json`）
+- Rust `1.95.0`（见 `rust-toolchain.toml`）
+- JDK 17（构建沙盒组件所需）
 
-[![CI powered by Namespace](https://namespace.so/oss/badge.svg)](https://namespace.so/github-actions/?utm_source=oss&utm_campaign=modrinth)
+### 开发模式
 
-Thanks to [Namespace](https://namespace.so/github-actions/?utm_source=oss&utm_campaign=modrinth) for sponsoring Modrinth's CI.
+```bash
+pnpm install
+pnpm app:dev
+```
 
-## Security
+### 构建应用
 
-If you discover a security vulnerability within our codebase, please follow our [responsible disclosure guidelines](https://modrinth.com/legal/security).
+```bash
+pnpm app:build
+```
 
-## Support
+### 仅构建前端与 Rust 应用
 
-If you need help with the Modrinth web interface or app, please visit our [support page](https://support.modrinth.com). For general inquiries, you can also join our [Discord server](https://discord.modrinth.com).
+```bash
+pnpm --dir apps/app-frontend build
+cargo build -p theseus_gui --release
+```
 
-## License
+## 许可证与来源声明
 
-All packages in this repository are licensed under their respective licenses. See the [copying guidelines](COPYING.md) for details, including restrictions on Modrinth branding.
+AsterialLauncher 基于 Modrinth 开源项目修改而来，遵循各包各自的许可证（`apps/app` 为 GPL-3.0-only）。原始版权归其各自作者所有，许可证与复制限制请参阅各包内的 `LICENSE` 及根目录的 [COPYING.md](COPYING.md)。
+
+AsterialLauncher 是独立的社区定制项目，与 Rinth, Inc. / Modrinth 官方没有关联。使用本项目代码或资源时，请遵守原始许可证及品牌使用限制。
