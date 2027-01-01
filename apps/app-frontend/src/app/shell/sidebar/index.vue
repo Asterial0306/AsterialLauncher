@@ -7,9 +7,8 @@ import { useTheme } from '@/composables/use-theme'
 import AccountsCard from '@/features/minecraft-accounts/accounts-card.vue'
 import type { MinecraftAccountsActions } from '@/features/minecraft-accounts/context'
 import OnboardingChecklist from '@/features/onboarding/checklist.vue'
-import { injectOnboardingChecklist } from '@/providers/onboarding-checklist'
 
-const props = defineProps<{
+defineProps<{
 	visible: boolean
 }>()
 
@@ -19,7 +18,6 @@ const emit = defineEmits<{
 
 const { formatMessage } = useVIntl()
 const appTheme = useTheme()
-const { hasLoggedIntoMinecraft } = injectOnboardingChecklist()
 const accounts = ref<InstanceType<typeof AccountsCard> | null>(null)
 const scrollContainer = ref<HTMLElement | null>(null)
 const scrollViewport = ref<HTMLElement | null>(null)
@@ -89,7 +87,7 @@ const messages = defineMessages({
 					class="sidebar-default-content hidden flex-col pb-2 pt-1"
 					:class="{ 'sidebar-enabled': visible }"
 				>
-					<section v-show="hasLoggedIntoMinecraft" class="px-4 py-2">
+					<section class="px-4 py-2">
 						<div class="mb-2 flex h-6 items-center">
 							<h3 class="m-0 min-w-0 truncate text-base font-semibold text-contrast">
 								{{ formatMessage(messages.playingAs) }}
@@ -99,7 +97,7 @@ const messages = defineMessages({
 							<AccountsCard ref="accounts" />
 						</Suspense>
 					</section>
-					<div v-show="hasLoggedIntoMinecraft" class="sidebar-divider" aria-hidden="true" />
+					<div class="sidebar-divider" aria-hidden="true" />
 				</div>
 			</div>
 			<div

@@ -1,5 +1,20 @@
 <template>
 	<div class="flex gap-2 items-center">
+		<div class="relative">
+			<IconButton
+				v-tooltip="formatMessage(messages.announcementsUpdates)"
+				type="quiet"
+				:label="formatMessage(messages.announcementsUpdates)"
+				@click="updatesModal?.open()"
+			>
+				<MegaphoneIcon />
+			</IconButton>
+			<span
+				v-if="updatesBadgeVisible"
+				class="pointer-events-none absolute right-1.5 top-1.5 size-2 rounded-full bg-brand ring-2 ring-bg-raised"
+				aria-hidden="true"
+			/>
+		</div>
 		<DownloadManager />
 		<div v-if="downloadState.total > 0 || hasActiveLoadingBars" class="relative">
 			<IconButton
@@ -124,6 +139,7 @@
 import {
 	DownloadIcon,
 	DropdownIcon,
+	MegaphoneIcon,
 	OnlineIndicatorIcon,
 	StarIcon,
 	StopCircleIcon,
@@ -146,6 +162,8 @@ import { useRouter } from 'vue-router'
 
 import DownloadManager from '@/components/ui/download-manager/index.vue'
 import { useAppEvent } from '@/composables/use-app-event'
+import { injectAnnouncementsUpdatesModal } from '@/features/updates/announcements-updates-modal/context'
+import { updatesBadgeVisible } from '@/features/updates/state'
 import { get_many as getInstances } from '@/helpers/instance'
 import { get_all as getRunningProcesses, kill as killProcess } from '@/helpers/process'
 import type { LoadingBar } from '@/helpers/state'
@@ -155,6 +173,7 @@ import type { GameInstance } from '@/helpers/types'
 const { handleError } = injectNotificationManager()
 const popupNotificationManager = injectPopupNotificationManager()
 const { formatMessage } = useVIntl()
+const updatesModal = injectAnnouncementsUpdatesModal(null)
 
 const router = useRouter()
 
@@ -167,6 +186,10 @@ interface RunningProcess {
 }
 
 const messages = defineMessages({
+	announcementsUpdates: {
+		id: 'app.action-bar.announcements-updates',
+		defaultMessage: 'Announcements & updates',
+	},
 	offline: {
 		id: 'app.action-bar.offline',
 		defaultMessage: 'Offline',

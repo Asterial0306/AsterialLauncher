@@ -1,4 +1,7 @@
 {
+  "app.action-bar.announcements-updates": {
+    "message": "Announcements & updates"
+  },
   "app.action-bar.downloading-java": {
     "message": "Downloading Java {version}"
   },
@@ -115,6 +118,42 @@
   },
   "app.action-bar.view-logs": {
     "message": "View logs"
+  },
+  "app.announcements.articleFailed": {
+    "message": "Could not load this announcement."
+  },
+  "app.announcements.articleLoading": {
+    "message": "Loading announcement…"
+  },
+  "app.announcements.back": {
+    "message": "Back to announcements"
+  },
+  "app.announcements.empty": {
+    "message": "No announcements yet."
+  },
+  "app.announcements.loadFailed": {
+    "message": "Could not load announcements."
+  },
+  "app.announcements.loadMore": {
+    "message": "Load more"
+  },
+  "app.announcements.loading": {
+    "message": "Loading announcements…"
+  },
+  "app.announcements.loadingMore": {
+    "message": "Loading…"
+  },
+  "app.announcements.pinned": {
+    "message": "Pinned"
+  },
+  "app.announcements.refresh": {
+    "message": "Refresh"
+  },
+  "app.announcements.retry": {
+    "message": "Retry"
+  },
+  "app.announcements.subtitle": {
+    "message": "Latest news and notices from AsterialLauncher."
   },
   "app.appearance-settings.compact-mode.description": {
     "message": "Display library instances in a compact row layout."
@@ -3080,6 +3119,135 @@
   "app.synced-packs.resource-packs.title": {
     "message": "Synced resource packs"
   },
+  "app.updates.actions.cancelDownload": {
+    "message": "Cancel download"
+  },
+  "app.updates.actions.cancelling": {
+    "message": "Cancelling…"
+  },
+  "app.updates.actions.check": {
+    "message": "Check for updates"
+  },
+  "app.updates.actions.checking": {
+    "message": "Checking…"
+  },
+  "app.updates.actions.dismiss": {
+    "message": "Dismiss"
+  },
+  "app.updates.actions.download": {
+    "message": "Download update"
+  },
+  "app.updates.actions.ignoreVersion": {
+    "message": "Ignore this version"
+  },
+  "app.updates.actions.install": {
+    "message": "Quit and install"
+  },
+  "app.updates.actions.openFolder": {
+    "message": "Show installer file"
+  },
+  "app.updates.actions.retry": {
+    "message": "Retry"
+  },
+  "app.updates.actions.retryDownload": {
+    "message": "Retry download"
+  },
+  "app.updates.actions.unignoreVersion": {
+    "message": "Stop ignoring"
+  },
+  "app.updates.asset.missing": {
+    "message": "No installer is available for this platform yet."
+  },
+  "app.updates.asset.notReady": {
+    "message": "Installer details have not been published yet. Please try again later."
+  },
+  "app.updates.currentVersion": {
+    "message": "Current version"
+  },
+  "app.updates.download.bytes": {
+    "message": "{downloaded} of {total}"
+  },
+  "app.updates.download.cancelled": {
+    "message": "Download cancelled"
+  },
+  "app.updates.download.downloaded": {
+    "message": "Update downloaded and verified"
+  },
+  "app.updates.download.failed": {
+    "message": "Download failed"
+  },
+  "app.updates.download.ignoredNote": {
+    "message": "You are ignoring version {version}. You can undo this below."
+  },
+  "app.updates.download.installFailed": {
+    "message": "Could not start the installer"
+  },
+  "app.updates.download.progress": {
+    "message": "Downloading update… {percent}%"
+  },
+  "app.updates.download.waiting": {
+    "message": "Preparing download…"
+  },
+  "app.updates.footer.lastChecked": {
+    "message": "Last checked: {time}"
+  },
+  "app.updates.footer.neverChecked": {
+    "message": "Not checked yet"
+  },
+  "app.updates.latestVersion": {
+    "message": "Latest version"
+  },
+  "app.updates.notes.empty": {
+    "message": "No changelog for this version."
+  },
+  "app.updates.notes.failed": {
+    "message": "Could not load the changelog."
+  },
+  "app.updates.notes.loading": {
+    "message": "Loading changelog…"
+  },
+  "app.updates.notes.title": {
+    "message": "Changelog"
+  },
+  "app.updates.running.cancel": {
+    "message": "Cancel"
+  },
+  "app.updates.running.continue": {
+    "message": "Quit and install anyway"
+  },
+  "app.updates.running.warning": {
+    "message": "There are {count} running instances. Quitting the launcher will not stop them automatically. Continue anyway?"
+  },
+  "app.updates.status.checkFailed": {
+    "message": "Could not check for updates"
+  },
+  "app.updates.status.checking": {
+    "message": "Checking for updates…"
+  },
+  "app.updates.status.idle": {
+    "message": "Update status not checked yet"
+  },
+  "app.updates.status.legacyDev": {
+    "message": "This is an old development build ({current}). Version {latest} is available."
+  },
+  "app.updates.status.title": {
+    "message": "Launcher updates"
+  },
+  "app.updates.status.upToDate": {
+    "message": "You are up to date"
+  },
+  "app.updates.status.updateAvailable": {
+    "message": "Version {version} is available"
+  },
+  "app.updates.tabs.announcements": {
+    "message": "Announcements"
+  },
+  "app.updates.tabs.updates": {
+    "message": "Updates"
+  },
+  "app.updates.title": {
+    "message": "Announcements & updates"
+  },
   "app.user.project.install-to-instance": {
     "message": "Install to instance"
   },
@@ -3701,8 +3869,35 @@
   "minecraft-account.label": {
     "message": "Minecraft account"
   },
+  "minecraft-account.microsoft-account": {
+    "message": "Microsoft account"
+  },
   "minecraft-account.not-signed-in": {
     "message": "Not signed in"
+  },
+  "minecraft-account.offline-account": {
+    "message": "Offline account"
+  },
+  "minecraft-account.offline-login": {
+    "message": "Offline login"
+  },
+  "minecraft-account.offline-login-confirm": {
+    "message": "Create account"
+  },
+  "minecraft-account.offline-login-hint": {
+    "message": "Offline accounts only work in singleplayer and servers without online-mode authentication. The player name is your in-game name; entering the same name again selects the existing account."
+  },
+  "minecraft-account.offline-login-title": {
+    "message": "Offline login"
+  },
+  "minecraft-account.offline-username-invalid": {
+    "message": "Player name must be 3-16 letters, digits, or underscores"
+  },
+  "minecraft-account.offline-username-label": {
+    "message": "Player name"
+  },
+  "minecraft-account.offline-username-placeholder": {
+    "message": "Player name (3-16 chars, letters, digits, _)"
   },
   "minecraft-account.remove-account": {
     "message": "Remove account"

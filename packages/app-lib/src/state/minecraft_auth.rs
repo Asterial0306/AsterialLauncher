@@ -19,6 +19,7 @@ use serde::ser::SerializeStruct;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::json;
 use sha2::Digest;
+use sqlx::{Row, Sqlite};
 use std::borrow::Cow;
 use std::collections::HashMap;
 use std::error::Error;
@@ -322,6 +323,9 @@ pub async fn login_finish(
         expires: oauth_token.date
             + Duration::seconds(oauth_token.value.expires_in as i64),
         active: true,
+        account_type: MinecraftAccountType::Microsoft,
+        offline_skin_key: None,
+        offline_skin_variant: None,
     };
 
     // During login, we need to fetch the online profile at least once to get the
@@ -344,7 +348,26 @@ pub async fn login_finish(
     Ok(credentials)
 }
 
-#[derive(Deserialize, Debug)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize,
+    sqlx::Type,
+    Default,
+)]
+#[serde(rename_all = "lowercase")]
+#[sqlx(rename_all = "lowercase")]
+pub enum MinecraftAccountType {
+    #[default]
+    Microsoft,
+    Offline,
+}
+
+#[derive(Deserialize, Debug, Clone)]
 pub struct Credentials {
     /// The offline profile of the user these credentials are for.
     ///
@@ -357,6 +380,123 @@ pub struct Credentials {
     pub refresh_token: String,
     pub expires: DateTime<Utc>,
     pub active: bool,
+    #[serde(skip)]
+    pub account_type: MinecraftAccountType,
+    #[serde(skip)]
+    pub offline_skin_key: Option<String>,
+    #[serde(skip)]
+    pub offline_skin_variant: Option<MinecraftSkinVariant>,
+}
+
+impl Credentials {
+    pub fn is_offline(&self) -> bool {
+        self.account_type == MinecraftAccountType::Offline
+    }
+}
+
+/// Computes the deterministic UUID used by Minecraft for offline players.
+///
+/// Equivalent to Java's `UUID.nameUUIDFromBytes(("OfflinePlayer:" + name).getBytes(UTF_8))`.
+pub fn offline_uuid(username: &str) -> uuid::Uuid {
+    use md5::Digest as _;
+
+    let digest = md5::Md5::digest(format!("OfflinePlayer:{username}"));
+    let mut bytes: [u8; 16] = digest.into();
+    bytes[6] = (bytes[6] & 0x0f) | 0x30;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    uuid::Uuid::from_bytes(bytes)
+}
+
+pub fn validate_offline_username(username: &str) -> crate::Result<String> {
+    let username = username.trim();
+    let valid_length = (3..=16).contains(&username.chars().count());
+    let valid_chars = username
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '_');
+
+    if !valid_length || !valid_chars {
+        return Err(ErrorKind::InputError(
+            "invalid_offline_username".to_string(),
+        )
+        .into());
+    }
+
+    Ok(username.to_string())
+}
+
+/// Creates or selects a local offline account with the given username.
+pub async fn offline_login(
+    username: &str,
+    exec: impl sqlx::Executor<'_, Database = Sqlite> + Copy,
+) -> crate::Result<Credentials> {
+    let username = validate_offline_username(username)?;
+    let id = offline_uuid(&username);
+    let uuid = id.as_hyphenated().to_string();
+
+    let existing = sqlx::query(
+        "SELECT access_token, refresh_token FROM minecraft_users WHERE uuid = ?",
+    )
+    .bind(&uuid)
+    .fetch_optional(exec)
+    .await?;
+
+    let (access_token, refresh_token) = match existing {
+        Some(row) => (
+            row.try_get::<String, _>("access_token")?,
+            row.try_get::<String, _>("refresh_token")?,
+        ),
+        None => (
+            uuid::Uuid::new_v4().to_string(),
+            uuid::Uuid::new_v4().to_string(),
+        ),
+    };
+
+    let credentials = Credentials {
+        offline_profile: MinecraftProfile {
+            id,
+            name: username,
+            ..MinecraftProfile::default()
+        },
+        access_token,
+        refresh_token,
+        expires: Utc::now() + Duration::days(36500),
+        active: true,
+        account_type: MinecraftAccountType::Offline,
+        offline_skin_key: None,
+        offline_skin_variant: None,
+    };
+
+    credentials.upsert(exec).await?;
+
+    Ok(credentials)
+}
+
+/// Updates the locally equipped skin for an offline account.
+pub async fn set_offline_equipped_skin(
+    user_id: uuid::Uuid,
+    texture_key: Option<&str>,
+    variant: Option<MinecraftSkinVariant>,
+    exec: impl sqlx::Executor<'_, Database = Sqlite>,
+) -> crate::Result<()> {
+    let uuid = user_id.as_hyphenated().to_string();
+    let variant = match variant {
+        Some(MinecraftSkinVariant::Classic) => Some("CLASSIC"),
+        Some(MinecraftSkinVariant::Slim) => Some("SLIM"),
+        _ => None,
+    };
+
+    sqlx::query(
+        "UPDATE minecraft_users
+         SET offline_skin_key = ?, offline_skin_variant = ?
+         WHERE uuid = ? AND account_type = 'offline'",
+    )
+    .bind(texture_key)
+    .bind(variant)
+    .bind(uuid)
+    .execute(exec)
+    .await?;
+
+    Ok(())
 }
 
 /// An entry in the player profile cache, keyed by player UUID.
@@ -446,7 +586,7 @@ impl Credentials {
         &mut self,
         exec: impl sqlx::Executor<'_, Database = sqlx::Sqlite> + Copy,
     ) -> crate::Result<()> {
-        if !needs_refresh(self.expires) {
+        if self.is_offline() || !needs_refresh(self.expires) {
             return Ok(());
         }
 
@@ -573,6 +713,10 @@ impl Credentials {
         &self,
         cache_intent: OnlineProfileCacheIntent,
     ) -> Option<Arc<MinecraftProfile>> {
+        if self.is_offline() {
+            return None;
+        }
+
         let max_age = cache_intent.max_age();
         let stale_profile = {
             let mut profile_cache = PROFILE_CACHE.lock().await;
@@ -676,6 +820,10 @@ impl Credentials {
     pub async fn maybe_online_profile(
         &self,
     ) -> MaybeOnlineMinecraftProfile<'_> {
+        if self.is_offline() {
+            return MaybeOnlineMinecraftProfile::Offline(&self.offline_profile);
+        }
+
         let online_profile = self.online_profile().await;
         online_profile.map_or_else(
             || MaybeOnlineMinecraftProfile::Offline(&self.offline_profile),
@@ -734,77 +882,46 @@ impl Credentials {
     pub async fn get_active(
         exec: impl sqlx::Executor<'_, Database = sqlx::Sqlite> + Copy,
     ) -> crate::Result<Option<Self>> {
-        let res = sqlx::query!(
+        let row = sqlx::query(
             "
             SELECT
-                uuid, active, username, access_token, refresh_token, expires
+                uuid, active, username, access_token, refresh_token, expires,
+                account_type, offline_skin_key, offline_skin_variant
             FROM minecraft_users
             WHERE active = TRUE
-            "
+            ",
         )
         .fetch_optional(exec)
         .await?;
 
-        Ok(match res {
-            Some(x) => {
-                let credentials = Self {
-                    offline_profile: MinecraftProfile {
-                        id: Uuid::parse_str(&x.uuid).unwrap_or_default(),
-                        name: x.username,
-                        ..MinecraftProfile::default()
-                    },
-                    access_token: x.access_token,
-                    refresh_token: x.refresh_token,
-                    expires: Utc
-                        .timestamp_opt(x.expires, 0)
-                        .single()
-                        .unwrap_or_else(Utc::now),
-                    active: x.active == 1,
-                };
-                Some(credentials)
-            }
-            None => None,
-        })
+        row.map(credentials_from_row).transpose()
     }
 
     pub async fn get_all(
         exec: impl sqlx::Executor<'_, Database = sqlx::Sqlite> + Copy,
     ) -> crate::Result<DashMap<Uuid, Self>> {
-        let res = sqlx::query!(
+        let rows = sqlx::query(
             "
             SELECT
-                uuid, active, username, access_token, refresh_token, expires
+                uuid, active, username, access_token, refresh_token, expires,
+                account_type, offline_skin_key, offline_skin_variant
             FROM minecraft_users
-            "
+            ",
         )
-        .fetch(exec)
-        .try_fold(DashMap::new(), |acc, x| {
-            let uuid = Uuid::parse_str(&x.uuid).unwrap_or_default();
-            let mut credentials = Self {
-                offline_profile: MinecraftProfile {
-                    id: uuid,
-                    name: x.username,
-                    ..MinecraftProfile::default()
-                },
-                access_token: x.access_token,
-                refresh_token: x.refresh_token,
-                expires: Utc
-                    .timestamp_opt(x.expires, 0)
-                    .single()
-                    .unwrap_or_else(Utc::now),
-                active: x.active == 1,
-            };
-
-            async move {
-                credentials.refresh(exec).await.ok();
-                acc.insert(uuid, credentials);
-
-                Ok(acc)
-            }
-        })
+        .fetch_all(exec)
         .await?;
 
-        Ok(res)
+        let mut map = DashMap::new();
+        for row in rows {
+            let mut credentials = credentials_from_row(row)?;
+            let uuid = credentials.offline_profile.id;
+            if !credentials.is_offline() {
+                credentials.refresh(exec).await.ok();
+            }
+            map.insert(uuid, credentials);
+        }
+
+        Ok(map)
     }
 
     pub async fn upsert(
@@ -814,9 +931,16 @@ impl Credentials {
         let profile = self.maybe_online_profile().await;
         let expires = self.expires.timestamp();
         let uuid = profile.id.as_hyphenated().to_string();
+        let account_type = match self.account_type {
+            MinecraftAccountType::Microsoft => "microsoft",
+            MinecraftAccountType::Offline => "offline",
+        };
+        let skin_variant = self
+            .offline_skin_variant
+            .map(|variant| format!("{variant:?}").to_uppercase());
 
         if self.active {
-            sqlx::query!(
+            sqlx::query(
                 "
                 UPDATE minecraft_users
                 SET active = FALSE
@@ -826,26 +950,35 @@ impl Credentials {
             .await?;
         }
 
-        sqlx::query!(
+        sqlx::query(
             "
-            INSERT INTO minecraft_users (uuid, active, username, access_token, refresh_token, expires)
-            VALUES ($1, $2, $3, $4, $5, $6)
+            INSERT INTO minecraft_users (
+                uuid, active, username, access_token, refresh_token, expires,
+                account_type, offline_skin_key, offline_skin_variant
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT (uuid) DO UPDATE SET
-                active = $2,
-                username = $3,
-                access_token = $4,
-                refresh_token = $5,
-                expires = $6
+                active = excluded.active,
+                username = excluded.username,
+                access_token = excluded.access_token,
+                refresh_token = excluded.refresh_token,
+                expires = excluded.expires,
+                account_type = excluded.account_type,
+                offline_skin_key = COALESCE(excluded.offline_skin_key, minecraft_users.offline_skin_key),
+                offline_skin_variant = COALESCE(excluded.offline_skin_variant, minecraft_users.offline_skin_variant)
             ",
-            uuid,
-            self.active,
-            profile.name,
-            self.access_token,
-            self.refresh_token,
-            expires,
         )
-            .execute(exec)
-            .await?;
+        .bind(&uuid)
+        .bind(self.active)
+        .bind(&profile.name)
+        .bind(&self.access_token)
+        .bind(&self.refresh_token)
+        .bind(expires)
+        .bind(account_type)
+        .bind(&self.offline_skin_key)
+        .bind(skin_variant)
+        .execute(exec)
+        .await?;
 
         Ok(())
     }
@@ -899,14 +1032,54 @@ impl Serialize for Credentials {
                 ),
         };
 
-        let mut ser = serializer.serialize_struct("Credentials", 5)?;
+        let mut ser = serializer.serialize_struct("Credentials", 6)?;
         ser.serialize_field("profile", &*profile)?;
         ser.serialize_field("access_token", &self.access_token)?;
         ser.serialize_field("refresh_token", &self.refresh_token)?;
         ser.serialize_field("expires", &self.expires)?;
         ser.serialize_field("active", &self.active)?;
+        ser.serialize_field("account_type", &self.account_type)?;
         ser.end()
     }
+}
+
+fn credentials_from_row(
+    row: sqlx::sqlite::SqliteRow,
+) -> crate::Result<Credentials> {
+    let uuid =
+        Uuid::parse_str(&row.try_get::<String, _>("uuid")?).unwrap_or_default();
+    let account_type =
+        match row.try_get::<Option<String>, _>("account_type")?.as_deref() {
+            Some("offline") => MinecraftAccountType::Offline,
+            _ => MinecraftAccountType::Microsoft,
+        };
+    let offline_skin_variant = match row
+        .try_get::<Option<String>, _>("offline_skin_variant")?
+        .as_deref()
+    {
+        Some("CLASSIC") => Some(MinecraftSkinVariant::Classic),
+        Some("SLIM") => Some(MinecraftSkinVariant::Slim),
+        _ => None,
+    };
+
+    Ok(Credentials {
+        offline_profile: MinecraftProfile {
+            id: uuid,
+            name: row.try_get::<String, _>("username")?,
+            ..MinecraftProfile::default()
+        },
+        access_token: row.try_get::<String, _>("access_token")?,
+        refresh_token: row.try_get::<String, _>("refresh_token")?,
+        expires: Utc
+            .timestamp_opt(row.try_get::<i64, _>("expires")?, 0)
+            .single()
+            .unwrap_or_else(Utc::now),
+        active: row.try_get::<i64, _>("active")? == 1,
+        account_type,
+        offline_skin_key: row
+            .try_get::<Option<String>, _>("offline_skin_key")?,
+        offline_skin_variant,
+    })
 }
 
 pub struct DeviceTokenPair {

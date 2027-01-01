@@ -388,8 +388,7 @@ pub fn error_code(error: &Error) -> &'static str {
         error.code()
     } else if error.is::<LabrinthError>() {
         "api_error"
-    } else if error.is::<reqwest::Error>() || error.is::<NetError>()
-    {
+    } else if error.is::<reqwest::Error>() || error.is::<NetError>() {
         "network_error"
     } else if error.is::<JREError>() {
         "java_error"

@@ -14,6 +14,7 @@ fn main() {
                     .commands(&[
                         "check_reachable",
                         "login",
+                        "login_offline",
                         "remove_user",
                         "get_default_user",
                         "set_default_user",
@@ -382,6 +383,18 @@ fn main() {
                         "file_local_info",
                         "file_upload_local",
                         "file_cancel_local_upload",
+                    ])
+                    .default_permission(
+                        DefaultPermissionRule::AllowAllCommands,
+                    ),
+            )
+            .plugin(
+                "updates",
+                InlinedPlugin::new()
+                    .commands(&[
+                        "download_update_installer",
+                        "cancel_update_download",
+                        "install_update_installer",
                     ])
                     .default_permission(
                         DefaultPermissionRule::AllowAllCommands,

@@ -9570,7 +9570,7 @@ dependencies = [
 
 [[package]]
 name = "theseus"
-version = "1.0.0-local"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "ariadne",
@@ -9609,12 +9609,14 @@ dependencies = [
  "infer 0.22.0",
  "itertools 0.15.0",
  "json5",
+ "md-5",
  "minecraft-meta-manifest",
  "modrinth-content-management",
  "modrinth-sandbox",
  "modrinth-skin-rendering",
  "notify",
  "notify-debouncer-full",
+ "num-bigint",
  "p256",
  "parking_lot",
  "paste",
@@ -9638,6 +9640,7 @@ dependencies = [
  "serde_ini",
  "serde_json",
  "serde_with",
+ "sha1 0.11.0",
  "sha1_smol",
  "sha2 0.11.1",
  "shlex 2.0.1",
@@ -9667,7 +9670,7 @@ dependencies = [
 
 [[package]]
 name = "theseus_gui"
-version = "1.0.0-local"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "chrono",

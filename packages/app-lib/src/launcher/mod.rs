@@ -998,6 +998,23 @@ async fn repair_runtime_files(
     Ok(())
 }
 
+/// Builds the JVM arguments needed to load authlib-injector with the local
+/// Yggdrasil server, so offline accounts can show their selected skin in game.
+async fn prepare_offline_authlib_args(
+    _credentials: &Credentials,
+) -> crate::Result<Vec<String>> {
+    let yggdrasil_url = crate::state::yggdrasil::ensure_running().await?;
+    let jar = crate::state::yggdrasil::authlib_injector_jar_path()?;
+
+    let mut args = vec![
+        format!("-javaagent:{}={}", jar.to_string_lossy(), yggdrasil_url),
+        "-Dauthlibinjector.noLogFile".to_string(),
+        "-Dauthlibinjector.mojangNamespace=disabled".to_string(),
+    ];
+
+    Ok(args)
+}
+
 #[tracing::instrument(skip_all)]
 #[allow(clippy::too_many_arguments)]
 pub async fn launch_minecraft(
@@ -1342,6 +1359,9 @@ pub async fn launch_minecraft(
         sandboxed,
     );
 
+    let offline = credentials.is_offline();
+    let offline_user_type = if offline { "mojang" } else { "msa" };
+
     let game_args = args::get_minecraft_arguments(
         args.get(&d::minecraft::ArgumentType::Game)
             .map(|x| x.as_slice()),
@@ -1358,7 +1378,20 @@ pub async fn launch_minecraft(
         &java_version.architecture,
         &quick_play_type,
         quick_play_version,
+        offline_user_type,
     )?;
+
+    let mut jvm_args = jvm_args;
+    if offline {
+        match prepare_offline_authlib_args(credentials).await {
+            Ok(mut offline_args) => jvm_args.append(&mut offline_args),
+            Err(err) => {
+                tracing::warn!(
+                    "Failed to prepare offline skin authlib args: {err}"
+                );
+            }
+        }
+    }
 
     let command = sandbox::prepare_command(
         sandbox_session,

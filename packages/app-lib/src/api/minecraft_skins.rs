@@ -330,6 +330,11 @@ pub async fn get_available_skins() -> crate::Result<Vec<Skin>> {
             .collect());
     };
 
+    if selected_credentials.is_offline() {
+        return get_offline_available_skins(&state, &selected_credentials)
+            .await;
+    }
+
     let online_profile = selected_credentials.online_profile_fresh().await;
     let profile_id = online_profile
         .as_ref()
@@ -525,6 +530,121 @@ pub async fn get_available_skins() -> crate::Result<Vec<Skin>> {
                 is_equipped: true,
             });
         }
+    }
+
+    Ok(available_skins)
+}
+
+async fn get_offline_available_skins(
+    state: &State,
+    credentials: &Credentials,
+) -> crate::Result<Vec<Skin>> {
+    let profile_id = credentials.offline_profile.id;
+    let pending_skin_change = pending_effective_skin_change(profile_id).await;
+    let pending_unequip = pending_skin_change
+        .as_ref()
+        .is_some_and(PendingEffectiveSkinChange::is_unequip);
+    let pending_skin = pending_skin_change
+        .as_ref()
+        .and_then(PendingEffectiveSkinChange::skin);
+    let fallback_default_skin = get_fallback_default_skin()?;
+
+    let current_skin_texture_key = pending_skin.as_ref().map_or_else(
+        || {
+            if pending_unequip {
+                Arc::clone(&fallback_default_skin.texture_key)
+            } else if let Some(key) = credentials.offline_skin_key.as_deref() {
+                Arc::from(key)
+            } else {
+                Arc::clone(&fallback_default_skin.texture_key)
+            }
+        },
+        |skin| Arc::clone(&skin.texture_key),
+    );
+    let current_skin_variant = pending_skin.as_ref().map_or_else(
+        || {
+            if pending_unequip {
+                fallback_default_skin.variant
+            } else if credentials.offline_skin_key.is_some() {
+                credentials
+                    .offline_skin_variant
+                    .unwrap_or(MinecraftSkinVariant::Classic)
+            } else {
+                fallback_default_skin.variant
+            }
+        },
+        |skin| skin.variant,
+    );
+
+    let mut found_equipped_skin = false;
+    let mut available_skins = Vec::new();
+
+    for custom_skin in CustomMinecraftSkin::get_all(profile_id, &state.pool)
+        .await?
+        .collect::<Vec<_>>()
+        .await
+    {
+        if is_bundled_skin(&custom_skin.texture_key, custom_skin.variant) {
+            continue;
+        }
+
+        let is_equipped = !found_equipped_skin
+            && custom_skin.texture_key.as_str()
+                == current_skin_texture_key.as_ref()
+            && custom_skin.variant == current_skin_variant;
+        found_equipped_skin |= is_equipped;
+
+        let texture_blob = custom_skin.texture_blob(&state.pool).await?;
+        available_skins.push(Skin {
+            name: None,
+            section: None,
+            variant: custom_skin.variant,
+            cape_id: None,
+            texture: png_util::blob_to_data_url(texture_blob)
+                .or_else(|| {
+                    png_util::blob_to_data_url(include_bytes!(
+                        "minecraft_skins/assets/default/MissingNo.png"
+                    ))
+                })
+                .unwrap(),
+            source: SkinSource::Custom,
+            is_equipped,
+            texture_key: custom_skin.texture_key.into(),
+        });
+    }
+
+    for default_skin in assets::DEFAULT_SKINS.iter() {
+        let is_equipped = !found_equipped_skin
+            && default_skin.texture_key == current_skin_texture_key
+            && default_skin.variant == current_skin_variant;
+        found_equipped_skin |= is_equipped;
+
+        available_skins.push(Skin {
+            texture_key: Arc::clone(&default_skin.texture_key),
+            name: default_skin.name.as_ref().cloned(),
+            section: default_skin.section.as_ref().cloned(),
+            variant: default_skin.variant,
+            cape_id: None,
+            texture: Arc::clone(&default_skin.texture),
+            source: SkinSource::Default,
+            is_equipped,
+        });
+    }
+
+    if !found_equipped_skin && let Some(mut skin) = pending_skin {
+        skin.is_equipped = true;
+        available_skins.push(skin);
+        found_equipped_skin = true;
+    }
+
+    if !found_equipped_skin
+        && let Some(fallback) = available_skins.iter_mut().find(|skin| {
+            matches!(skin.source, SkinSource::Default)
+                && skin.texture_key == fallback_default_skin.texture_key
+                && skin.variant == fallback_default_skin.variant
+        })
+    {
+        fallback.is_equipped = true;
     }
 
     Ok(available_skins)
@@ -857,6 +977,19 @@ pub async fn remove_custom_skin(skin: Skin) -> crate::Result<()> {
     }
     .remove(selected_credentials.offline_profile.id, &state.pool)
     .await?;
+
+    if selected_credentials.is_offline()
+        && selected_credentials.offline_skin_key.as_deref()
+            == Some(skin.texture_key.as_ref())
+    {
+        crate::state::set_offline_equipped_skin(
+            selected_credentials.offline_profile.id,
+            None,
+            None,
+            &state.pool,
+        )
+        .await?;
+    }
 
     cancel_pending_skin_change_for_skin(
         selected_credentials.offline_profile.id,
@@ -1205,6 +1338,15 @@ async fn execute_pending_skin_change(
             cape_id,
             local_texture_key,
         } => {
+            if selected_credentials.is_offline() {
+                return equip_offline_skin_now(
+                    selected_credentials,
+                    local_texture_key,
+                    texture_blob,
+                    *variant,
+                )
+                .await;
+            }
             add_and_equip_custom_skin_now(
                 selected_credentials,
                 Bytes::clone(texture_blob),
@@ -1217,11 +1359,94 @@ async fn execute_pending_skin_change(
         PendingSkinChange::Equip {
             selected_credentials,
             skin,
-        } => equip_skin_now(selected_credentials, skin).await,
+        } => {
+            if selected_credentials.is_offline() {
+                return equip_offline_skin_from_skin(
+                    selected_credentials,
+                    skin,
+                )
+                .await;
+            }
+            equip_skin_now(selected_credentials, skin).await
+        }
         PendingSkinChange::Unequip {
             selected_credentials,
-        } => unequip_skin_now(selected_credentials).await,
+        } => {
+            if selected_credentials.is_offline() {
+                return unequip_offline_skin_now(selected_credentials).await;
+            }
+            unequip_skin_now(selected_credentials).await
+        }
     }
+}
+
+/// Stores a custom skin texture and marks it as the offline account's skin.
+async fn equip_offline_skin_now(
+    selected_credentials: &Credentials,
+    texture_key: &str,
+    texture_blob: &[u8],
+    variant: MinecraftSkinVariant,
+) -> crate::Result<()> {
+    let state = State::get().await?;
+    let user_id = selected_credentials.offline_profile.id;
+
+    CustomMinecraftSkin::add(
+        user_id,
+        texture_key,
+        texture_blob,
+        variant,
+        None,
+        CustomMinecraftSkinInsertPosition::Top,
+        &state.pool,
+    )
+    .await?;
+
+    crate::state::set_offline_equipped_skin(
+        user_id,
+        Some(texture_key),
+        Some(variant),
+        &state.pool,
+    )
+    .await?;
+
+    Ok(())
+}
+
+/// Equips an existing (already saved) skin for an offline account.
+async fn equip_offline_skin_from_skin(
+    selected_credentials: &Credentials,
+    skin: &Skin,
+) -> crate::Result<()> {
+    let texture_key: String = skin.texture_key.to_string();
+
+    let texture_blob = png_util::url_to_data_stream(&skin.texture)
+        .await?
+        .try_fold(Vec::new(), |mut texture, chunk| async move {
+            texture.extend_from_slice(&chunk);
+            Ok(texture)
+        })
+        .await?;
+
+    equip_offline_skin_now(
+        selected_credentials,
+        &texture_key,
+        &texture_blob,
+        skin.variant,
+    )
+    .await
+}
+
+/// Clears the offline account's equipped skin.
+async fn unequip_offline_skin_now(
+    selected_credentials: &Credentials,
+) -> crate::Result<()> {
+    let state = State::get().await?;
+    let user_id = selected_credentials.offline_profile.id;
+
+    crate::state::set_offline_equipped_skin(user_id, None, None, &state.pool)
+        .await?;
+
+    Ok(())
 }
 
 /// Reads and validates a skin texture file from the given path.

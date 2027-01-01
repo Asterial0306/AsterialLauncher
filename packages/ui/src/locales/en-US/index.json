@@ -7604,6 +7604,45 @@
   "settings.billing.title": {
     "defaultMessage": "Billing and subscriptions"
   },
+  "settings.display.accent-color.blue": {
+    "defaultMessage": "Blue"
+  },
+  "settings.display.accent-color.custom": {
+    "defaultMessage": "Custom"
+  },
+  "settings.display.accent-color.dark": {
+    "defaultMessage": "Dark theme"
+  },
+  "settings.display.accent-color.description": {
+    "defaultMessage": "Choose the color used for buttons, selected states, and highlighted elements."
+  },
+  "settings.display.accent-color.green": {
+    "defaultMessage": "Green"
+  },
+  "settings.display.accent-color.group-label": {
+    "defaultMessage": "Accent color selection"
+  },
+  "settings.display.accent-color.hex": {
+    "defaultMessage": "Hex color"
+  },
+  "settings.display.accent-color.hue": {
+    "defaultMessage": "Hue"
+  },
+  "settings.display.accent-color.light": {
+    "defaultMessage": "Light theme"
+  },
+  "settings.display.accent-color.orange": {
+    "defaultMessage": "Orange"
+  },
+  "settings.display.accent-color.pink": {
+    "defaultMessage": "Pink"
+  },
+  "settings.display.accent-color.purple": {
+    "defaultMessage": "Purple"
+  },
+  "settings.display.accent-color.title": {
+    "defaultMessage": "Accent color"
+  },
   "settings.display.project-list-layouts.datapack": {
     "defaultMessage": "Data Packs page"
   },
@@ -7723,6 +7762,9 @@
   },
   "settings.language.description": {
     "defaultMessage": "Choose your preferred language for the {platform}. Translations are contributed by volunteers <crowdin-link>on Crowdin</crowdin-link>."
+  },
+  "settings.language.description.plain": {
+    "defaultMessage": "Choose your preferred language for the {platform}."
   },
   "settings.language.languages.search-field.placeholder": {
     "defaultMessage": "Search for a language..."

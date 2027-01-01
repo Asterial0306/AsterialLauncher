@@ -10,9 +10,9 @@ use crate::state::{
     CacheValue, CachedEntry, CachedFile, CachedFileHash, CachedFileUpdate,
     Credentials, DefaultPage, DependencyType, DeviceToken, DeviceTokenKey,
     DeviceTokenPair, FileType, Hooks, InstanceInstallStage,
-    LauncherFeatureVersion, MemorySettings, ModrinthCredentials,
-    ReleaseChannel, SandboxOverrides, TeamMember, Theme, VersionFile,
-    WindowSize,
+    LauncherFeatureVersion, MemorySettings, MinecraftAccountType,
+    ModrinthCredentials, ReleaseChannel, SandboxOverrides, TeamMember, Theme,
+    VersionFile, WindowSize,
 };
 use crate::util::fetch::{IoSemaphore, read_json};
 use chrono::{DateTime, Utc};
@@ -134,6 +134,9 @@ where
                     expires: legacy_credentials.expires,
                     active: minecraft_auth.default_user == Some(uuid)
                         || minecraft_users_len == 1,
+                    account_type: MinecraftAccountType::Microsoft,
+                    offline_skin_key: None,
+                    offline_skin_variant: None,
                 }
                 .upsert(exec)
                 .await?;

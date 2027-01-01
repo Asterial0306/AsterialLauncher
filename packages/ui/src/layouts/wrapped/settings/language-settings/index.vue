@@ -27,7 +27,7 @@ import { computed } from 'vue'
 
 import { Admonition } from '#ui/components/base'
 import { LOCALES, defineMessages, useVIntl } from '#ui/composables'
-import { injectI18n, injectUserPreferences } from '#ui/providers'
+import { injectI18n } from '#ui/providers'
 import { commonSettingsMessages, languageSelectorMessages } from '#ui/utils'
 
 import { languageCoverage } from './language-settings-coverage.generated'
@@ -46,7 +46,6 @@ const messages = defineMessages({
 	},
 })
 const { locale, setLocale } = injectI18n()
-const { updatePreferences } = injectUserPreferences()
 const platform = computed(() =>
 	formatMessage(
 		props.product === 'app'
@@ -56,7 +55,6 @@ const platform = computed(() =>
 )
 
 async function onLocaleChange(newLocale: string): Promise<void> {
-	await updatePreferences({ localization: { locale: newLocale } })
 	await setLocale(newLocale, { persist: true })
 	await props.persistLocale?.(newLocale)
 }

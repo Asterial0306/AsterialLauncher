@@ -47,6 +47,8 @@ pub use self::minecraft_auth::*;
 
 pub mod minecraft_skins;
 
+pub mod yggdrasil;
+
 mod cache;
 pub use self::cache::*;
 
@@ -243,8 +245,6 @@ impl State {
             if let Err(e) = res {
                 tracing::error!("Error running discord RPC: {e}");
             }
-
-
         });
 
         Ok(())

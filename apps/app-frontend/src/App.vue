@@ -38,7 +38,6 @@ import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { type } from '@tauri-apps/plugin-os'
-import { saveWindowState, StateFlags } from '@tauri-apps/plugin-window-state'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 
@@ -48,7 +47,6 @@ import RouteScope from '@/app/shell/RouteScope.vue'
 import AppSidebar from '@/app/shell/sidebar/index.vue'
 import { useSidebarSize } from '@/app/shell/sidebar/sidebar-size'
 import AppTitleBar from '@/app/shell/title-bar/index.vue'
-
 import ErrorModal from '@/components/ui/ErrorModal.vue'
 import UnknownPackWarningModal from '@/components/ui/install_flow/UnknownPackWarningModal.vue'
 import IconEditorModal from '@/components/ui/instance_settings/InstanceIconEditorModal.vue'
@@ -59,11 +57,11 @@ import NavButton from '@/components/ui/NavButton.vue'
 import QuickInstanceSwitcher from '@/components/ui/QuickInstanceSwitcher.vue'
 import SplashScreen from '@/components/ui/SplashScreen.vue'
 import { useCheckDisableMouseover } from '@/composables/macCssFix.js'
+import { useAccentColor } from '@/composables/use-accent-color.ts'
 import { useAppEvent } from '@/composables/use-app-event'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
 import { useError } from '@/composables/use-error.js'
 import { useInstanceMetadataRefresh } from '@/composables/use-instance-metadata-refresh'
-import { useAccentColor } from '@/composables/use-accent-color.ts'
 import { useTheme } from '@/composables/use-theme.ts'
 import { useBrowseRoutePrefetch } from '@/features/browse/use-browse-route-prefetch'
 import InstanceActionModals from '@/features/instances/instance-actions/instance-action-modals.vue'
@@ -76,6 +74,9 @@ import { maxMemoryQueryOptions } from '@/features/java/queries'
 import { provideMinecraftAccounts } from '@/features/minecraft-accounts/context'
 import AppSettingsModal from '@/features/settings/app-settings-modal/index.vue'
 import { provideSettingsActions } from '@/features/settings/settings-actions'
+import { provideAnnouncementsUpdatesModal } from '@/features/updates/announcements-updates-modal/context'
+import AnnouncementsUpdatesModal from '@/features/updates/announcements-updates-modal/index.vue'
+import { initUpdates } from '@/features/updates/state'
 import { check_reachable } from '@/helpers/auth.js'
 import { get_version } from '@/helpers/cache.js'
 import { gameSettingsQueryOptions } from '@/helpers/game-options'
@@ -95,7 +96,6 @@ import { syncedPackQueryOptions } from '@/helpers/synced-packs'
 import { parse_modrinth_user_link } from '@/helpers/users'
 import { getOS } from '@/helpers/utils.js'
 import { setLocale } from '@/i18n.config'
-
 import { createIconCache } from '@/platform/adapters/icon-cache'
 import { startJoinServer, startJoinSingleplayerWorld } from '@/platform/app-lib/worlds/commands'
 import { createAppClient } from '@/platform/modrinth-client'
@@ -160,7 +160,7 @@ useBrowseRoutePrefetch(tauriApiClient)
 const iconCache = createIconCache()
 provideIconCache(iconCache)
 provideInstanceLaunchState(createInstanceLaunchState())
-const { width: sidebarWidth, animatedWidth: animatedSidebarWidth } = useSidebarSize()
+const { animatedWidth: animatedSidebarWidth } = useSidebarSize()
 const sidebarWidthPx = computed(() => `${animatedSidebarWidth.value}px`)
 const offline = ref(!navigator.onLine)
 window.addEventListener('offline', () => {
@@ -460,14 +460,8 @@ async function setupApp() {
 }
 
 const stateFailed = ref(false)
-const {
-	loading,
-	canNavigateBack,
-	canNavigateForward,
-	onboardingPageReady,
-	onSuspensePending,
-	onSuspenseResolve,
-} = useRouteLoading({ stateInitialized, stateFailed })
+const { loading, canNavigateBack, canNavigateForward, onSuspensePending, onSuspenseResolve } =
+	useRouteLoading({ stateInitialized, stateFailed })
 provideLoadingState(loading)
 
 traceStartupStep('Initialize backend state', () => initialize_state(appEventChannel))
@@ -483,11 +477,6 @@ traceStartupStep('Initialize backend state', () => initialize_state(appEventChan
 		console.error('Failed to initialize app', err)
 		error.showError(err, null, false, 'state_init')
 	})
-
-const handleClose = async () => {
-	await saveWindowState(StateFlags.ALL)
-	await getCurrentWindow().close()
-}
 
 const error = useError()
 const errorModal = ref()
@@ -565,6 +554,12 @@ const contentInstallModpackAlreadyInstalledModal = ref()
 const incompatibilityWarningModal = ref()
 
 const appSettingsModal = ref()
+const updatesModal = ref()
+
+provideAnnouncementsUpdatesModal({
+	open: (tab) => updatesModal.value?.open(tab),
+	close: () => updatesModal.value?.hide(),
+})
 
 const settingsActions = provideSettingsActions({
 	openSettings: () => appSettingsModal.value?.show(),
@@ -581,6 +576,7 @@ watch(incompatibilityWarningModal, (modal) => {
 
 onMounted(() => {
 	invoke('show_window')
+	void initUpdates()
 
 	error.setErrorModal(errorModal.value)
 	error.setMinecraftAuthErrorModal(minecraftAuthErrorModal.value)
@@ -643,7 +639,6 @@ async function handleCommand(e) {
 			.catch(handleError)
 	}
 }
-
 
 async function openModrinthProjectLinkInApp(parsed) {
 	const { slug, pathSuffix, url } = parsed
@@ -735,7 +730,6 @@ function handleContextMenu(event) {
 
 	event.preventDefault()
 }
-
 </script>
 
 <template>
@@ -749,6 +743,7 @@ function handleContextMenu(event) {
 		:style="{ '--right-bar-width': sidebarWidthPx }"
 	>
 		<AppSettingsModal ref="appSettingsModal" />
+		<AnnouncementsUpdatesModal ref="updatesModal" />
 		<CreationFlowModal
 			ref="installationModal"
 			type="instance"

@@ -45,8 +45,8 @@ pub mod prelude {
         State,
         data::*,
         event::CommandPayload,
-        install, instance, jre, metadata, minecraft_auth,
-        onboarding_checklist, pack, process, settings,
+        install, instance, jre, metadata, minecraft_auth, onboarding_checklist,
+        pack, process, settings,
         state::{ReleaseChannel, db_backup::app_db_backup_dir},
         util::{
             io::{IOError, canonicalize},

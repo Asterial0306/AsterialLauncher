@@ -60,6 +60,15 @@
 				},
 				{
 					"url": "https://*.taila228c5.ts.net/*"
+				},
+				{
+					"url": "https://cdn.jsdelivr.net/gh/Asterial0306/AsterialLauncher-content/*"
+				},
+				{
+					"url": "https://asterial0306.github.io/AsterialLauncher-content/*"
+				},
+				{
+					"url": "https://raw.githubusercontent.com/Asterial0306/AsterialLauncher-content/*"
 				}
 			]
 		},
@@ -107,6 +116,7 @@
 		"settings:default",
 		"shortcuts:default",
 		"tags:default",
+		"updates:default",
 		"users:default",
 		"utils:default",
 		"worlds:default"

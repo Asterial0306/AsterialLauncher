@@ -245,6 +245,7 @@ pub fn get_minecraft_arguments(
     java_arch: &str,
     quick_play_type: &QuickPlayType,
     quick_play_version: QuickPlayVersion,
+    user_type: &str,
 ) -> crate::Result<Vec<String>> {
     let mut parsed_arguments = Vec::new();
 
@@ -265,6 +266,7 @@ pub fn get_minecraft_arguments(
                     version_type,
                     resolution,
                     quick_play_type,
+                    user_type,
                 )
             },
             java_arch,
@@ -284,6 +286,7 @@ pub fn get_minecraft_arguments(
                 version_type,
                 resolution,
                 quick_play_type,
+                user_type,
             )?);
         }
     }
@@ -316,6 +319,7 @@ fn parse_minecraft_argument(
     version_type: &VersionType,
     resolution: WindowSize,
     quick_play_type: &QuickPlayType,
+    user_type: &str,
 ) -> crate::Result<String> {
     Ok(argument
         .replace("${accessToken}", access_token)
@@ -328,7 +332,7 @@ fn parse_minecraft_argument(
         .replace("${uuid}", &uuid.simple().to_string())
         .replace("${clientid}", "c4502edb-87c6-40cb-b595-64a280cf8906")
         .replace("${user_properties}", "{}")
-        .replace("${user_type}", "msa")
+        .replace("${user_type}", user_type)
         .replace("${version_name}", version)
         .replace("${assets_index_name}", asset_index_name)
         .replace("${game_directory}", &game_directory.to_string_lossy())

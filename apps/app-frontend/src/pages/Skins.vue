@@ -330,6 +330,7 @@ const skinNametag = computed(() => (appSettings.hideNametagSkinsPage ? undefined
 const isSkinManagementReadOnly = computed(
 	() =>
 		!!currentUser.value &&
+		currentUser.value.account_type !== 'offline' &&
 		(offline.value || (authServerQuery.isError.value && !authServerQuery.isLoading.value)),
 )
 const hasPendingSkinChange = computed(

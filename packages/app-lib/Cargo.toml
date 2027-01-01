@@ -1,7 +1,7 @@
 [package]
 name = "theseus"
 # The actual version is set by the theseus-build workflow on tagging
-version = "1.0.0-local"
+version = "0.2.0"
 edition.workspace = true
 
 [[bin]]
@@ -44,7 +44,9 @@ indicatif = { workspace = true, optional = true }
 infer = { workspace = true }
 itertools = { workspace = true }
 json5 = { workspace = true }
+md-5 = { workspace = true }
 minecraft-meta-manifest = { workspace = true }
+num-bigint = { workspace = true }
 modrinth-content-management = { workspace = true }
 modrinth-sandbox = { workspace = true }
 modrinth-skin-rendering = { workspace = true, features = ["serde"] }
@@ -83,6 +85,7 @@ serde-binhum = { workspace = true }
 serde_ini = { workspace = true }
 serde_json = { workspace = true }
 serde_with = { workspace = true }
+sha1 = { workspace = true }
 sha1_smol = { workspace = true }
 sha2 = { workspace = true }
 shlex = { workspace = true }
