@@ -94,6 +94,10 @@ jobs:
           }
           NODE
 
+      - name: Prepare build environment
+        shell: bash
+        run: cp packages/app-lib/.env.prod packages/app-lib/.env
+
       - name: Build standalone installer
         run: pnpm --filter=@modrinth/app run tauri build --config tauri-release.conf.json --bundles nsis
 
