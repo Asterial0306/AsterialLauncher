@@ -78,7 +78,7 @@ core-graphics = "0.25.0"
 darling = { version = "0.24" }
 dashmap = "6.2.1"
 data-url = "0.3.2"
-deadpool-redis = { path = "C:/Users/heyuxuan/.local/share/modrinth-deps/deadpool-c7209b086829572f368f1194aba54bdea8dc540b/crates/deadpool-redis", version = "0.23.0" }
+deadpool-redis = { git = "https://github.com/modrinth/deadpool", rev = "c7209b086829572f368f1194aba54bdea8dc540b", version = "0.23.0" }
 derive_more = "2.1.1"
 dioxus-devtools = "0.7.10"
 directories = "6.0.0"
@@ -247,7 +247,7 @@ tauri-plugin-http = "=2.5.7"
 tauri-plugin-opener = "=2.5.0"
 tauri-plugin-os = "=2.3.1"
 tauri-plugin-single-instance = "=2.3.4"
-tauri-plugin-updater = { path = "C:/Users/heyuxuan/.local/share/modrinth-deps/plugins-workspace-998825c75cb8d60a10de82af5675f1d7295e8eef/plugins/updater", default-features = false, features = [
+tauri-plugin-updater = { git = "https://github.com/modrinth/plugins-workspace", rev = "998825c75cb8d60a10de82af5675f1d7295e8eef", default-features = false, features = [
   "rustls-tls",
   "zip",
 ] }
@@ -349,13 +349,13 @@ name = "modrinth-rust"
 # Pin the upstream Tao 0.36 upgrade until a Tauri release includes the Windows input deadlock fix.
 # https://github.com/tauri-apps/tauri/pull/15307
 [patch.crates-io]
-tauri = { path = "C:/Users/heyuxuan/.local/share/modrinth-deps/tauri-7cc68e74ff6981f5c50a52a67d56c5eb2d227188/crates/tauri" }
-tauri-build = { path = "C:/Users/heyuxuan/.local/share/modrinth-deps/tauri-7cc68e74ff6981f5c50a52a67d56c5eb2d227188/crates/tauri-build" }
-tauri-codegen = { path = "C:/Users/heyuxuan/.local/share/modrinth-deps/tauri-7cc68e74ff6981f5c50a52a67d56c5eb2d227188/crates/tauri-codegen" }
-tauri-macros = { path = "C:/Users/heyuxuan/.local/share/modrinth-deps/tauri-7cc68e74ff6981f5c50a52a67d56c5eb2d227188/crates/tauri-macros" }
-tauri-runtime = { path = "C:/Users/heyuxuan/.local/share/modrinth-deps/tauri-7cc68e74ff6981f5c50a52a67d56c5eb2d227188/crates/tauri-runtime" }
-tauri-runtime-wry = { path = "C:/Users/heyuxuan/.local/share/modrinth-deps/tauri-7cc68e74ff6981f5c50a52a67d56c5eb2d227188/crates/tauri-runtime-wry" }
-tauri-utils = { path = "C:/Users/heyuxuan/.local/share/modrinth-deps/tauri-7cc68e74ff6981f5c50a52a67d56c5eb2d227188/crates/tauri-utils" }
+tauri = { git = "https://github.com/tauri-apps/tauri", rev = "7cc68e74ff6981f5c50a52a67d56c5eb2d227188" }
+tauri-build = { git = "https://github.com/tauri-apps/tauri", rev = "7cc68e74ff6981f5c50a52a67d56c5eb2d227188" }
+tauri-codegen = { git = "https://github.com/tauri-apps/tauri", rev = "7cc68e74ff6981f5c50a52a67d56c5eb2d227188" }
+tauri-macros = { git = "https://github.com/tauri-apps/tauri", rev = "7cc68e74ff6981f5c50a52a67d56c5eb2d227188" }
+tauri-runtime = { git = "https://github.com/tauri-apps/tauri", rev = "7cc68e74ff6981f5c50a52a67d56c5eb2d227188" }
+tauri-runtime-wry = { git = "https://github.com/tauri-apps/tauri", rev = "7cc68e74ff6981f5c50a52a67d56c5eb2d227188" }
+tauri-utils = { git = "https://github.com/tauri-apps/tauri", rev = "7cc68e74ff6981f5c50a52a67d56c5eb2d227188" }
 # Toasty's unused SQLite driver conflicts with SQLx's native SQLite bindings.
 toasty = { path = "packages/toasty" }
 
